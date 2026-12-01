@@ -136,9 +136,10 @@ mgu.run({
         const slots = () => [settings.get('slot1'), settings.get('slot2'), settings.get('slot3')]
             .filter((k, i, a) => (k === 'power' || VALUES[k]) && a.indexOf(k) === i);
         const chosen = () => slots().filter((k) => k !== 'power');
-        /* The transmission fluid temperature (gearbox.js): always from the car's BasicDataSet signal; the gearbox unit is
-         * asked too only with the setting on, the value chosen and the car awake (each read can put "Diagnostic mode
-         * active" on the cluster, and none may keep a parked car from sleeping). */
+        /* The transmission fluid temperature (gearbox.js), as Redline reads it: the gearbox unit first (setting
+         * Transmission temperature source, the default; asked only with the value chosen and the car awake, so it never
+         * keeps a parked car from sleeping), else the car's BasicDataSet signal. Other cars have shown "Diagnostic mode
+         * active" during such reads (Cluster Centre's notes); none was seen on an M340i (G20) with Redline. */
         const gearbox = new Gearbox(ctx, log, () => settings.get('transSource') === 'gearbox' && chosen().indexOf('trans') >= 0
             && !awake.off() && !awake.parked()).start();
         /** A value now, in deg C: the car's own (oil, coolant) first, else a provider's; { c, src } or null. */

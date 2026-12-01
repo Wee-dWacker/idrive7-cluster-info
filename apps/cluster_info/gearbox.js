@@ -1,9 +1,11 @@
 'use strict';
 /*
  * Taken from cauliflowermossgrape/idrive7-apps, apps/warmup/gearbox.js (MIT License, see kit/LICENSE). Changed for
- * Cluster Info: the diagnostic link is opened only once visible() is first true (_link()), not at start. Cluster Info
- * passes visible() as false unless the setting Transmission temperature source is the gearbox unit, so by default
- * only the car's data signal is used: no link is opened and the unit is never asked.
+ * Cluster Info: the diagnostic link is opened only once visible() is first true (_link()), not at start; and, as
+ * Redline's gearbox.js does, once the gearbox unit has been asked and gives no temperature (no such identifier, or no
+ * answer 3 times in a row), the signal counts even if it hasn't moved (egsFailed()). Cluster Info passes visible() as
+ * false when the setting Transmission temperature source is the car's signal: then no link is opened and the signal
+ * counts only once it moves.
  */
 /**
  * gearbox.js - the gearbox oil temperature for Warm-Up (issue #164), from the first source that has it:
@@ -37,6 +39,8 @@ class Moving {
         this.v = v; this.at = now;
     }
     get(now) { return this.moved && this.v !== null && now - this.at < FRESH_MS ? this.v : null; }
+    /** The latest value whether or not it has moved (fresh only). */
+    any(now) { return this.v !== null && now - this.at < FRESH_MS ? this.v : null; }
 }
 
 class Gearbox {
@@ -81,8 +85,15 @@ class Gearbox {
     _pick() {
         const now = Date.now();
         for (const e of this.egs) { const v = e.val.get(now); if (v !== null) return { v, name: 'EGS' }; }
-        const v = this.sig.get(now);
+        const v = this.egsFailed() ? this.sig.any(now) : this.sig.get(now);
         return v !== null ? { v, name: 'signal' } : null;
+    }
+
+    /** The gearbox unit was asked and gives no temperature: it has neither identifier, or didn't answer (or the
+     *  request failed) 3 times in a row. */
+    egsFailed() {
+        if (!this.link) return false;
+        return this.egs.every((e) => e.gone) || this.silent >= 3 || (this.failed || 0) >= 3;
     }
 
     _next(ms) { clearTimeout(this.timer); this.timer = this.stopped ? null : setTimeout(() => this._poll(), ms); }

@@ -40,6 +40,22 @@ check('255 is no value', () => assert.strictEqual(gb.temp(), null));
 f.handler({ valueTemperatureTransmissionOil: 131 });
 check('once it moves: raw - 48 = deg C, from the car signal', () => { assert.strictEqual(gb.temp(), 83); assert.strictEqual(gb.source(), 'signal'); });
 check('signal only: no diagnostic link was opened', () => assert.strictEqual(f.proxies, 0));
+check('the gearbox unit answering: its value first', () => {
+    gb.link = {};                                   // (as if opened: the unit is being asked)
+    gb.egs[0].val.put(79, Date.now());
+    assert.strictEqual(gb.temp(), 79); assert.strictEqual(gb.source(), 'EGS');
+});
 gb.stop();
+
+// Redline's rule: once the unit is asked and has no temperature, an unmoved signal counts too
+const f2 = fake();
+const gb2 = new Gearbox({ signals: f2.signals }, log, () => false).start();
+f2.handler({ valueTemperatureTransmissionOil: 128 });
+check('signal not moved, unit not asked: no value yet', () => assert.strictEqual(gb2.temp(), null));
+gb2.link = {}; gb2.egs.forEach((e) => { e.gone = true; });
+check('unit has neither identifier: the unmoved signal counts (80 deg C)', () => { assert.strictEqual(gb2.temp(), 80); assert.strictEqual(gb2.source(), 'signal'); });
+gb2.egs.forEach((e) => { e.gone = false; }); gb2.silent = 3;
+check('unit silent 3 times: the unmoved signal counts', () => assert.strictEqual(gb2.temp(), 80));
+gb2.stop();
 
 console.log(ok + ' checks passed');

@@ -2,7 +2,7 @@
   "id": "cluster_info",
   "title": "Cluster Info",
   "description": "A small panel of up to three live values (battery power from eDrive Live, battery charge, battery, oil, coolant and transmission fluid temperature) over the Waze map in the cluster or on the HUD, and turn signal arrows on the HUD",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "startType": "autostart",
   "vendor": "custom",
   "loggingId": "OA9E",
@@ -259,15 +259,15 @@
       "key": "transSource",
       "label": "Transmission temperature source",
       "type": "choice",
-      "default": "signal",
+      "default": "gearbox",
       "options": [
         [
-          "signal",
-          "The car's data signal (no cluster message)"
+          "gearbox",
+          "The gearbox unit, else the car's data signal (as Redline)"
         ],
         [
-          "gearbox",
-          "Also read the gearbox unit (may show \"Diagnostic mode active\")"
+          "signal",
+          "The car's data signal only"
         ]
       ]
     },
