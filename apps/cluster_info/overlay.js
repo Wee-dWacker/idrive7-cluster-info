@@ -198,8 +198,13 @@ function drawBadge(cv, t, pw, outMax, inMax, extras, powerAt, under, ph) {
         if (i === at) { drawPower(cv, t, pw, outMax, inMax, x, pwW, h, L, bar); x += pwW; continue; }
         const e = extras[vi++];
         const cx = Math.round(x + cw * (pw && i === at + 1 ? 0.42 : pw && i === at - 1 ? 0.58 : 0.5));
-        cv.text(e.label, cx, Math.round(h * 0.33), Math.round(h * 0.22), t.dim, { font: 'bold', align: 'center', literal: true });
-        cv.text(e.text, cx, Math.round(h * 0.84), Math.round(h * 0.5), e.col || t.text, { font: 'bold', align: 'center', literal: true });
+        if (e.label) {
+            cv.text(e.label, cx, Math.round(h * 0.33), Math.round(h * 0.22), t.dim, { font: 'bold', align: 'center', literal: true });
+            cv.text(e.text, cx, Math.round(h * 0.84), Math.round(h * 0.5), e.col || t.text, { font: 'bold', align: 'center', literal: true });
+        } else {
+            // no label (setting labels off): the value alone, a little larger, centred in the panel's height
+            cv.text(e.text, cx, Math.round(h * 0.71), Math.round(h * 0.56), e.col || t.text, { font: 'bold', align: 'center', literal: true });
+        }
         x += cw;
     }
     // (under: { kw } whenever the setting is on, above every slot, whether or not one of them is the kW meter)

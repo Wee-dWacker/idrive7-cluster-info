@@ -1,8 +1,8 @@
 {
   "id": "cluster_info",
   "title": "Cluster Info",
-  "description": "A small panel of up to three live values (battery power from eDrive Live, battery charge, battery, oil and coolant temperature) over the Waze map in the cluster or on the HUD, and turn signal arrows on the HUD",
-  "version": "1.6.10",
+  "description": "A small panel of up to three live values (battery power from eDrive Live, battery charge, battery, oil, coolant and transmission fluid temperature) over the Waze map in the cluster or on the HUD, and turn signal arrows on the HUD",
+  "version": "1.7.0",
   "startType": "autostart",
   "vendor": "custom",
   "loggingId": "OA9E",
@@ -29,6 +29,20 @@
     "de.bmw.infotainment.drivingexcitement.FES": {
       "statusSwitchDriveDynamicSport2": "rs",
       "statusActualValueTorque2": "rs"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "transmission fluid temperature",
+      "basicDataSet": "s"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "transmission fluid temperature read from the gearbox unit (setting Transmission temperature source)",
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": [
+        "sendTasuRequest"
+      ],
+      "_broadcasts": [
+        "sendTasuResponse"
+      ]
     }
   },
   "screens": [
@@ -85,94 +99,6 @@
       "key": "slot1",
       "label": "Panel: first item",
       "type": "choice",
-      "default": "power",
-      "options": [
-        [
-          "none",
-          "Nothing"
-        ],
-        [
-          "power",
-          "Battery power (kW, from eDrive Live)"
-        ],
-        [
-          "soc",
-          "Battery charge (%)"
-        ],
-        [
-          "battery",
-          "Battery temperature"
-        ],
-        [
-          "oil",
-          "Engine oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "boost",
-          "Boost pressure (car signal)"
-        ],
-        [
-          "rpm",
-          "Engine speed (rpm)"
-        ],
-        [
-          "torque",
-          "Engine torque"
-        ]
-      ]
-    },
-    {
-      "key": "slot2",
-      "label": "Panel: second item",
-      "type": "choice",
-      "default": "battery",
-      "options": [
-        [
-          "none",
-          "Nothing"
-        ],
-        [
-          "power",
-          "Battery power (kW, from eDrive Live)"
-        ],
-        [
-          "soc",
-          "Battery charge (%)"
-        ],
-        [
-          "battery",
-          "Battery temperature"
-        ],
-        [
-          "oil",
-          "Engine oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "boost",
-          "Boost pressure (car signal)"
-        ],
-        [
-          "rpm",
-          "Engine speed (rpm)"
-        ],
-        [
-          "torque",
-          "Engine torque"
-        ]
-      ]
-    },
-    {
-      "key": "slot3",
-      "label": "Panel: third item",
-      "type": "choice",
       "default": "oil",
       "options": [
         [
@@ -200,6 +126,10 @@
           "Coolant temperature"
         ],
         [
+          "trans",
+          "Transmission fluid temperature"
+        ],
+        [
           "boost",
           "Boost pressure (car signal)"
         ],
@@ -210,6 +140,134 @@
         [
           "torque",
           "Engine torque"
+        ]
+      ]
+    },
+    {
+      "key": "slot2",
+      "label": "Panel: second item",
+      "type": "choice",
+      "default": "trans",
+      "options": [
+        [
+          "none",
+          "Nothing"
+        ],
+        [
+          "power",
+          "Battery power (kW, from eDrive Live)"
+        ],
+        [
+          "soc",
+          "Battery charge (%)"
+        ],
+        [
+          "battery",
+          "Battery temperature"
+        ],
+        [
+          "oil",
+          "Engine oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "trans",
+          "Transmission fluid temperature"
+        ],
+        [
+          "boost",
+          "Boost pressure (car signal)"
+        ],
+        [
+          "rpm",
+          "Engine speed (rpm)"
+        ],
+        [
+          "torque",
+          "Engine torque"
+        ]
+      ]
+    },
+    {
+      "key": "slot3",
+      "label": "Panel: third item",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "Nothing"
+        ],
+        [
+          "power",
+          "Battery power (kW, from eDrive Live)"
+        ],
+        [
+          "soc",
+          "Battery charge (%)"
+        ],
+        [
+          "battery",
+          "Battery temperature"
+        ],
+        [
+          "oil",
+          "Engine oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "trans",
+          "Transmission fluid temperature"
+        ],
+        [
+          "boost",
+          "Boost pressure (car signal)"
+        ],
+        [
+          "rpm",
+          "Engine speed (rpm)"
+        ],
+        [
+          "torque",
+          "Engine torque"
+        ]
+      ]
+    },
+    {
+      "key": "labels",
+      "label": "Panel: labels over the values (OIL, TRANS, ...)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off: the values alone"
+        ],
+        [
+          "on",
+          "On"
+        ]
+      ]
+    },
+    {
+      "key": "transSource",
+      "label": "Transmission temperature source",
+      "type": "choice",
+      "default": "signal",
+      "options": [
+        [
+          "signal",
+          "The car's data signal (no cluster message)"
+        ],
+        [
+          "gearbox",
+          "Also read the gearbox unit (may show \"Diagnostic mode active\")"
         ]
       ]
     },

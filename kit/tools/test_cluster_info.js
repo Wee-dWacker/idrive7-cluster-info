@@ -35,6 +35,8 @@ const check = (name, fn) => { fn(); ok++; console.log('ok   ' + name); };
 (async () => {
     const S = {};
     SPEC.settings.forEach((s) => { S[s.key] = s.default; });
+    // the slots this test checks (the fork's defaults are oil and transmission temperature)
+    Object.assign(S, { slot1: 'power', slot2: 'battery', slot3: 'oil' });
     const handlers = {}, warns = [], loops = {};
     const ctx = {
         app: {}, ui: { onClick() {}, text() {}, image: async () => {} },

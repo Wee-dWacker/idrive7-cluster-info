@@ -3,7 +3,8 @@
  * Cluster Info - a small panel of live values over the Waze map in the instrument cluster or on the HUD
  * (Waze on cluster), plus turn signal arrows on the HUD. For any car:
  *
- *   - its own values from the car: engine oil and coolant temperature (CDS statusEngineTemperature), the turn
+ *   - its own values from the car: engine oil and coolant temperature (CDS statusEngineTemperature), the
+ *     transmission fluid temperature (gearbox.js: BasicDataSet, or the gearbox unit when set to), the turn
  *     signals (body Light), day / night (to dim the HUD extras), the driver profile (each driver keeps their
  *     own settings);
  *   - values other apps provide through /dev/shm/cluster-info (providers.js): eDrive Live gives the battery's
@@ -19,6 +20,7 @@ const Car = require('./kit/car');
 const { startOverlay, drawBadge, badgeRect, mapRect } = require('./overlay');
 const { startProviders, DIR } = require('./providers');
 const IND = require('./indicators');
+const { Gearbox } = require('./gearbox');
 
 const W = 1600, H = 520;
 const GO = '#2fd27a';
@@ -27,6 +29,7 @@ const VALUES = {
     battery: { label: 'BATT', what: 'battery temperature' },
     oil: { label: 'OIL', what: 'engine oil temperature' },
     coolant: { label: 'COOL', what: 'coolant temperature' },
+    trans: { label: 'TRANS', what: 'transmission fluid temperature' },
     soc: { label: 'SOC', what: 'battery charge (%)' },
     // the engine, from the car's own signals (no diagnostics): boost (the sport display's), speed, torque
     boost: { label: 'BOOST', what: 'boost pressure', engine: true },
@@ -84,7 +87,7 @@ mgu.run({
          * The head unit's current user account (SessionManager.currentUserAccountReference: a getter only, read
          * every 5 s). Each driver keeps their own PROFILE_KEYS in profiles.json: a change is kept for the driver at
          * the time, and a driver seen again gets theirs back; one seen for the first time keeps what is set. */
-        const PROFILE_KEYS = ['show', 'place', 'slot1', 'slot2', 'slot3', 'bar', 'turnSignals', 'hudBrightness', 'nightDim'];
+        const PROFILE_KEYS = ['show', 'place', 'slot1', 'slot2', 'slot3', 'labels', 'bar', 'turnSignals', 'hudBrightness', 'nightDim'];
         const PROFILE_FILE = path.join(ctx.dataDir, 'profiles.json');
         let profiles = {}, applying = false;
         try { profiles = JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf8')) || {}; } catch (e) { /* none yet */ }
@@ -133,6 +136,11 @@ mgu.run({
         const slots = () => [settings.get('slot1'), settings.get('slot2'), settings.get('slot3')]
             .filter((k, i, a) => (k === 'power' || VALUES[k]) && a.indexOf(k) === i);
         const chosen = () => slots().filter((k) => k !== 'power');
+        /* The transmission fluid temperature (gearbox.js): always from the car's BasicDataSet signal; the gearbox unit is
+         * asked too only with the setting on, the value chosen and the car awake (each read can put "Diagnostic mode
+         * active" on the cluster, and none may keep a parked car from sleeping). */
+        const gearbox = new Gearbox(ctx, log, () => settings.get('transSource') === 'gearbox' && chosen().indexOf('trans') >= 0
+            && !awake.off() && !awake.parked()).start();
         /** A value now, in deg C: the car's own (oil, coolant) first, else a provider's; { c, src } or null. */
         function valueNow(name) {
             const d = car.data();
@@ -153,6 +161,10 @@ mgu.run({
                 }
             }
             if ((name === 'oil' || name === 'coolant') && !d.demo && G.isNum(d[name])) return { c: d[name], src: 'car signal' };
+            if (name === 'trans') {
+                const c = gearbox.temp();
+                return G.isNum(c) ? { c, src: gearbox.source() === 'EGS' ? 'gearbox unit' : 'car signal' } : null;
+            }
             const p = providers.value(name);
             return p ? { c: p.c, text: typeof p.pct === 'number' ? Math.round(p.pct) + '%' : p.text, label: p.label, src: p.app } : null;
         }
@@ -160,6 +172,8 @@ mgu.run({
             if (!G.isNum(c)) return t.dim;
             if (name === 'battery') return c < 5 ? t.cold : c > 45 ? t.crit : c > 38 ? t.warn : t.text;
             if (name === 'soc') return t.text;
+            // ZF 8HP fluid: about 80-95 deg C warm; amber from 115
+            if (name === 'trans') return c >= 115 ? t.warn : c < 40 ? (t.cold || t.text) : t.text;
             return c >= 125 ? t.warn : c < 60 ? (t.cold || t.text) : t.text;
         };
         const src = {
@@ -186,7 +200,7 @@ mgu.run({
             extras(t) {
                 return chosen().map((k) => {
                     const v = valueNow(k);
-                    return { slot: slots().indexOf(k), label: (v && v.label) || VALUES[k].label, text: v ? (G.isNum(v.c) ? temp(v.c) : v.text || '--') : '--', col: k === 'soc' ? (v ? t.text : t.dim) : tempCol(t, k, v && v.c) };
+                    return { slot: slots().indexOf(k), label: settings.get('labels') === 'on' ? ((v && v.label) || VALUES[k].label) : '', text: v ? (G.isNum(v.c) ? temp(v.c) : v.text || '--') : '--', col: k === 'soc' ? (v ? t.text : t.dim) : tempCol(t, k, v && v.c) };
                 });
             },
             /** The kW meter's slot (0-2 among the slots in use; values with a lower slot go before it). */
